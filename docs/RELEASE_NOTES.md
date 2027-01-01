@@ -1,24 +1,23 @@
-# PanelDeck v0.1.1
+# PanelDeck v0.1.2
 
 Clean-room, MIT-licensed multi-session desktop browser with workspaces.
 
-## What's new in 0.1.1
+## What's new in 0.1.2
 
-- **Fixed typing focus in panels:** clicking into Account 2/3/4 now accepts keyboard input instead of only allowing typing in the first panel. Interaction events no longer re-add the native view (which stole keyboard focus on Windows), and clicking a panel explicitly focuses its web contents.
-- **Panels now report bounds as soon as they finish mounting**, avoiding stale viewport sizes right after startup.
-- **Built-in auto-updater (`electron-updater`):**
-  - Windows installer and Linux AppImage check GitHub Releases at startup and every 4 hours, download updates in the background, and install from **Settings → Updates → Restart and install**.
-  - macOS automatic updates require a signed build, so macOS DMGs are manual downloads for now.
-  - Note: v0.1.0 had no updater — installing 0.1.1 once enables automatic updates for all future versions.
+- **Embedded video and multi-panel rendering fixed on Windows:** disabled Chromium's native window occlusion tracker (`CalculateNativeWinOcclusion`), which could falsely mark sibling panel views as hidden when using the auto grid layout. This throttled games and embedded players — such as the Twitch broadcast window inside Huntera — while a single panel worked fine.
+- **Autoplay allowed in panels:** embedded players (e.g. Twitch via `player.twitch.tv`) can start playback without an extra click (`autoplay-policy=no-user-gesture-required`).
+- **Global Chrome user agent fallback** applied to every web contents, including popups and nested frames.
+- **High performance GPU preference (Windows):** setting restored from the original feature set — registers PanelDeck under Windows "Graphics settings" as high performance; defaults to on and has a toggle in Settings → General.
+- Auto-update from 0.1.1+ continues to work; metadata (`latest.yml`, `latest-linux.yml`) is included below.
 
 ## Downloads
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `PanelDeck-0.1.1-mac-arm64.dmg` | Unsigned |
-| macOS (Intel) | `PanelDeck-0.1.1-mac-x64.dmg` | Unsigned |
-| Windows (x64) | `PanelDeck-Setup-0.1.1-x64.exe` | NSIS installer, unsigned |
-| Linux (x64) | `PanelDeck-0.1.1-linux-x86_64.AppImage` | `chmod +x` and run |
+| macOS (Apple Silicon) | `PanelDeck-0.1.2-mac-arm64.dmg` | Unsigned |
+| macOS (Intel) | `PanelDeck-0.1.2-mac-x64.dmg` | Unsigned |
+| Windows (x64) | `PanelDeck-Setup-0.1.2-x64.exe` | NSIS installer, unsigned |
+| Linux (x64) | `PanelDeck-0.1.2-linux-x86_64.AppImage` | `chmod +x` and run |
 
 Auto-update metadata assets (required by the app, no need to download manually): `latest.yml`, `latest-linux.yml`.
 Checksums: see `SHA256SUMS.txt`.
@@ -30,17 +29,8 @@ Checksums: see `SHA256SUMS.txt`.
   xattr -cr "/Applications/PanelDeck.app"
   ```
 - **Windows unsigned build:** SmartScreen may warn. Click **More info → Run anyway**.
-- **Linux AppImage:** `chmod +x PanelDeck-0.1.1-linux-x86_64.AppImage && ./PanelDeck-0.1.1-linux-x86_64.AppImage`.
+- **Linux AppImage:** `chmod +x PanelDeck-0.1.2-linux-x86_64.AppImage && ./PanelDeck-0.1.2-linux-x86_64.AppImage`.
 - No license key, activation, account or internet connection required. Everything is local.
-
-## Highlights
-
-- Workspaces and isolated per-account sessions
-- Grid, single, columns, rows and free-form panel layouts
-- Reminders with native notifications
-- Built-in spreadsheet with formulas and CSV import/export
-- Chromium extension manager (MV2/MV3 unpacked)
-- Download manager, lite mode, zen mode, 3 languages, custom app icon
 
 ## Known limitations
 

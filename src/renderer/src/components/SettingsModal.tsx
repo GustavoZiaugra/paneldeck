@@ -152,6 +152,12 @@ export function SettingsModal(props: {
                 checked={settings.restoreSession}
                 onChange={(value) => props.onChange({ restoreSession: value })}
               />
+              <Toggle
+                label={t('highPerformanceGpu')}
+                hint={t('highPerformanceGpuHint')}
+                checked={settings.highPerformanceGpu}
+                onChange={(value) => props.onChange({ highPerformanceGpu: value })}
+              />
               <Field label={t('backgroundActivity')} hint={t('backgroundActivityHint')}>
                 <select
                   className="input"

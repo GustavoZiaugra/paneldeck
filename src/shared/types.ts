@@ -58,6 +58,7 @@ export interface Settings {
   defaultLayout: LayoutKind;
   launchOnStartup: boolean;
   restoreSession: boolean;
+  highPerformanceGpu: boolean;
   backgroundActivity: BackgroundActivity;
   liteReduceMotion: boolean;
   liteFpsCap: number;

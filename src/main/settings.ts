@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultLayout: 'grid',
   launchOnStartup: false,
   restoreSession: true,
+  highPerformanceGpu: true,
   backgroundActivity: 'all',
   liteReduceMotion: false,
   liteFpsCap: 0,
@@ -50,6 +51,7 @@ export function normalizeSettings(raw: unknown): Settings {
   if (input.defaultLayout && LAYOUTS.includes(input.defaultLayout)) settings.defaultLayout = input.defaultLayout as LayoutKind;
   settings.launchOnStartup = Boolean(input.launchOnStartup);
   settings.restoreSession = input.restoreSession !== false;
+  settings.highPerformanceGpu = input.highPerformanceGpu !== false;
   if (input.backgroundActivity && BACKGROUND.includes(input.backgroundActivity)) settings.backgroundActivity = input.backgroundActivity;
   settings.liteReduceMotion = Boolean(input.liteReduceMotion);
   settings.liteFpsCap = closest(input.liteFpsCap, FPS_CAPS, 0);

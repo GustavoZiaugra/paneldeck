@@ -212,6 +212,16 @@ const DICTIONARY: Record<string, Entry> = {
   languageSystem: ['System', 'Sistema', 'Sistema'],
   restoreSession: ['Reopen last workspace on startup', 'Reabrir o último workspace ao iniciar', 'Reabrir el último espacio al iniciar'],
   launchOnStartup: ['Launch on system startup', 'Iniciar com o sistema', 'Iniciar con el sistema'],
+  highPerformanceGpu: [
+    'Use the graphics card at maximum performance',
+    'Usar a placa de vídeo em desempenho máximo',
+    'Usar la tarjeta gráfica al máximo rendimiento',
+  ],
+  highPerformanceGpuHint: [
+    'Registers PanelDeck in Windows "Graphics settings" as high performance. With a dedicated graphics card it will be used; without one, Windows picks the best option available.',
+    'Registra o PanelDeck nas "Configurações de gráficos" do Windows como alto desempenho. Com placa dedicada ela será usada; sem ela, o Windows escolhe a melhor opção disponível.',
+    'Registra PanelDeck en "Configuración de gráficos" de Windows como alto rendimiento. Con tarjeta dedicada se usará; sin ella, Windows elige la mejor opción disponible.',
+  ],
   backgroundActivity: ['Background activity', 'Atividade em segundo plano', 'Actividad en segundo plano'],
   backgroundActivityHint: [
     'Normal keeps games running. Saving modes can limit FPS and progress of hidden accounts; maximum saving can also affect minimized games.',

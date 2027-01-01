@@ -21,17 +21,32 @@ import {
   mergeImportedWorkspaces,
   saveWorkspaceData,
 } from './workspaces';
-import { SessionManager } from './sessions';
+import { SessionManager, chromeUserAgent } from './sessions';
 import { PanelManager } from './panels';
 import { DownloadManager } from './downloads';
 import { ExtensionManager } from './extensions';
 import { ReminderManager } from './reminders';
 import { SpreadsheetManager } from './spreadsheet';
 import { UpdateManager } from './updater';
+import { syncGpuPreference } from './gpu';
 
 const appId = 'dev.paneldeck.app';
 
 if (process.platform === 'win32') app.setAppUserModelId(appId);
+
+// Windows native occlusion tracking can falsely mark sibling WebContentsViews
+// (which share the same BrowserWindow area) as occluded, throttling hidden
+// panels and embedded media such as the Twitch player in grid layouts.
+const existingDisabledFeatures = app.commandLine.getSwitchValue('disable-features');
+app.commandLine.appendSwitch(
+  'disable-features',
+  existingDisabledFeatures
+    ? `${existingDisabledFeatures},CalculateNativeWinOcclusion`
+    : 'CalculateNativeWinOcclusion',
+);
+// Embedded players (e.g. Huntera's Twitch bonus window) must be able to start
+// playback without requiring an extra click from the user.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -219,6 +234,9 @@ function registerIpc(): void {
     if (next.backgroundActivity !== previous.backgroundActivity) {
       // Reload panels so backgroundThrottling takes effect.
       panels.reloadAll(false);
+    }
+    if (next.highPerformanceGpu !== previous.highPerformanceGpu) {
+      void syncGpuPreference(next.highPerformanceGpu, process.execPath, logger);
     }
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('settings:changed', next);
@@ -531,6 +549,10 @@ async function bootstrap(): Promise<void> {
   await app.whenReady();
   logger = new AppLogger();
   nativeTheme.themeSource = getSettings().theme;
+  app.userAgentFallback = chromeUserAgent();
+  if (process.platform === 'win32') {
+    void syncGpuPreference(getSettings().highPerformanceGpu, process.execPath, logger);
+  }
 
   sessions = new SessionManager(logger);
   downloads = new DownloadManager(logger, () => mainWindow);
