@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -87,21 +88,62 @@ export function Sidebar(props: {
   onMouseLeave?: () => void;
 }) {
   const { t, data, workspace, accounts, panelStates, focusedId, collapsed } = props;
-  const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [wsMenuFor, setWsMenuFor] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{
+    kind: 'workspace' | 'account';
+    id: string;
+    top: number;
+    left: number;
+  } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!menuFor && !wsMenuFor) return;
+    if (!menu) return;
     const close = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('[data-sidebar-menu-trigger]')) return;
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuFor(null);
-        setWsMenuFor(null);
+        setMenu(null);
       }
     };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null);
+    };
+    const closeOnResize = () => setMenu(null);
     window.addEventListener('mousedown', close);
-    return () => window.removeEventListener('mousedown', close);
-  }, [menuFor, wsMenuFor]);
+    window.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('resize', closeOnResize);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('resize', closeOnResize);
+    };
+  }, [menu]);
+
+  const openMenu = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    kind: 'workspace' | 'account',
+    id: string,
+    estimatedHeight: number,
+  ) => {
+    event.stopPropagation();
+    if (menu?.kind === kind && menu.id === id) {
+      setMenu(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 184;
+    const margin = 8;
+    const left = Math.min(
+      Math.max(margin, window.innerWidth - menuWidth - margin),
+      Math.max(margin, rect.right - menuWidth),
+    );
+    let top = rect.bottom + 4;
+    if (top + estimatedHeight > window.innerHeight - margin) {
+      top = rect.top - estimatedHeight - 4;
+    }
+    top = Math.max(margin, top);
+    setMenu({ kind, id, top, left });
+  };
 
   const openCount = accounts.filter((a) => a.open).length;
 
@@ -184,44 +226,49 @@ export function Sidebar(props: {
                 <button
                   className="icon-btn small ws-more"
                   aria-label={t('editWorkspace')}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setWsMenuFor(wsMenuFor === ws.id ? null : ws.id);
-                    setMenuFor(null);
-                  }}
+                  data-sidebar-menu-trigger="workspace"
+                  onClick={(event) => openMenu(event, 'workspace', ws.id, 124)}
                 >
                   <MoreVertical size={14} />
                 </button>
-                {wsMenuFor === ws.id && (
-                  <div className="context-menu ws-menu" ref={menuRef} onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => {
-                        setWsMenuFor(null);
-                        props.onEditWorkspace(ws);
-                      }}
+                {menu?.kind === 'workspace' &&
+                  menu.id === ws.id &&
+                  createPortal(
+                    <div
+                      className="context-menu ws-menu"
+                      ref={menuRef}
+                      style={{ position: 'fixed', top: menu.top, left: menu.left, right: 'auto' }}
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <Pencil size={14} /> {t('editWorkspace')}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setWsMenuFor(null);
-                        props.onDuplicateWorkspace(ws);
-                      }}
-                    >
-                      <Copy size={14} /> {t('duplicateWorkspace')}
-                    </button>
-                    <button
-                      className="danger-text"
-                      disabled={data.workspaces.length <= 1}
-                      onClick={() => {
-                        setWsMenuFor(null);
-                        props.onDeleteWorkspace(ws);
-                      }}
-                    >
-                      <Trash2 size={14} /> {t('deleteWorkspace')}
-                    </button>
-                  </div>
-                )}
+                      <button
+                        onClick={() => {
+                          setMenu(null);
+                          props.onEditWorkspace(ws);
+                        }}
+                      >
+                        <Pencil size={14} /> {t('editWorkspace')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setMenu(null);
+                          props.onDuplicateWorkspace(ws);
+                        }}
+                      >
+                        <Copy size={14} /> {t('duplicateWorkspace')}
+                      </button>
+                      <button
+                        className="danger-text"
+                        disabled={data.workspaces.length <= 1}
+                        onClick={() => {
+                          setMenu(null);
+                          props.onDeleteWorkspace(ws);
+                        }}
+                      >
+                        <Trash2 size={14} /> {t('deleteWorkspace')}
+                      </button>
+                    </div>,
+                    document.body,
+                  )}
               </div>
             );
           })}
@@ -289,67 +336,72 @@ export function Sidebar(props: {
               <button
                 className="icon-btn small account-more"
                 aria-label={t('accountActions')}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setMenuFor(menuFor === account.id ? null : account.id);
-                  setWsMenuFor(null);
-                }}
+                data-sidebar-menu-trigger="account"
+                onClick={(event) => openMenu(event, 'account', account.id, 204)}
               >
                 <MoreVertical size={14} />
               </button>
-              {menuFor === account.id && (
-                <div className="context-menu account-menu" ref={menuRef} onClick={(e) => e.stopPropagation()}>
-                  <button
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onEditAccount(account);
-                    }}
+              {menu?.kind === 'account' &&
+                menu.id === account.id &&
+                createPortal(
+                  <div
+                    className="context-menu account-menu"
+                    ref={menuRef}
+                    style={{ position: 'fixed', top: menu.top, left: menu.left, right: 'auto' }}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <Pencil size={14} /> {t('editAccount')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onDuplicateAccount(account);
-                    }}
-                  >
-                    <Copy size={14} /> {t('duplicateAccount')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onClearCache(account);
-                    }}
-                  >
-                    <RefreshCw size={14} /> {t('clearCache')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onClearData(account);
-                    }}
-                  >
-                    <Eraser size={14} /> {t('clearData')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onSelectAccount(account.id);
-                    }}
-                  >
-                    <Home size={14} /> {t('goHome')}
-                  </button>
-                  <button
-                    className="danger-text"
-                    onClick={() => {
-                      setMenuFor(null);
-                      props.onDeleteAccount(account);
-                    }}
-                  >
-                    <Trash2 size={14} /> {t('deleteAccount')}
-                  </button>
-                </div>
-              )}
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        props.onEditAccount(account);
+                      }}
+                    >
+                      <Pencil size={14} /> {t('editAccount')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        props.onDuplicateAccount(account);
+                      }}
+                    >
+                      <Copy size={14} /> {t('duplicateAccount')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        props.onClearCache(account);
+                      }}
+                    >
+                      <RefreshCw size={14} /> {t('clearCache')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        props.onClearData(account);
+                      }}
+                    >
+                      <Eraser size={14} /> {t('clearData')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        props.onSelectAccount(account.id);
+                      }}
+                    >
+                      <Home size={14} /> {t('goHome')}
+                    </button>
+                    <button
+                      className="danger-text"
+                      onClick={() => {
+                        setMenu(null);
+                        props.onDeleteAccount(account);
+                      }}
+                    >
+                      <Trash2 size={14} /> {t('deleteAccount')}
+                    </button>
+                  </div>,
+                  document.body,
+                )}
             </div>
           );
         })}
