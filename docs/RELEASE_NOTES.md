@@ -8,6 +8,9 @@ Clean-room, MIT-licensed multi-session desktop browser with workspaces.
 - Reveal strips are only active while the corresponding chrome is hidden; leaving the revealed top bar or sidebar collapses it cleanly.
 - Disabling Zen or auto-reveal now resets any active reveal state.
 - **Desktop mode saved per account:** the desktop resolution toggle on each panel now persists with the account, so reopened accounts and workspaces keep desktop mode without clicking it again.
+- **Desktop mode interaction fixed:** desktop mode now uses standard page zoom instead of Chromium device emulation scaling, fixing offset clicks inside embedded iframes and players such as the Twitch window. Zoom is reapplied after navigations.
+- **Workspace and account action menus fixed:** the `...` menu next to a workspace (e.g. `Main — 3 de 3 abertas`) and account action menus now render in a fixed portal instead of being clipped by the scrollable sidebar list, and close on outside click, Escape or resize.
+- **Test suite added:** Vitest coverage for Zen reveal state, workspace data migration/import, panel viewport/desktop mode behavior, and sidebar portal menus (`npm test`).
 - Auto-update from 0.1.2+ continues to work; metadata (`latest.yml`, `latest-linux.yml`) is included below.
 
 ## Downloads

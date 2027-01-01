@@ -74,6 +74,7 @@ npm run dev
 | `npm run dev` | Vite dev server + esbuild watch + Electron |
 | `npm run build` | Bundle main/preload with esbuild and renderer with Vite into `out/` |
 | `npm run typecheck` | TypeScript type check |
+| `npm test` / `npm run test:watch` | Run Vitest suite (or watch mode) |
 | `npm run pack` | Build unpacked app with electron-builder |
 | `npm run dist` / `dist:win` / `dist:mac` / `dist:linux` / `dist:all` | Build installers |
 
@@ -84,7 +85,8 @@ src/
   main/            Electron main process (TypeScript, bundled with esbuild)
     index.ts       Window, IPC handlers, shortcuts, lifecycle
     sessions.ts    Per-account persistent sessions, Chrome-like UA/client hints, permissions, cookie persistence
-    panels.ts      WebContentsView management, bounds, visibility, layouts, viewport emulation
+    panels.ts      WebContentsView management, bounds, visibility, layouts, viewport zoom
+    viewport.ts    Desktop-mode page zoom calculation
     workspaces.ts  Workspace/account/bookmark data + import/export merge
     settings.ts    Settings schema + normalization
     downloads.ts   Download tracking

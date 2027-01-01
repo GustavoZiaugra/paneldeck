@@ -24,6 +24,7 @@ import { RemindersModal } from './components/RemindersModal';
 import { SpreadsheetModal } from './components/SpreadsheetModal';
 import { AccountDialog, COLORS, WorkspaceDialog } from './components/dialogs';
 import { ConfirmDialog, formatDateTime } from './components/ui';
+import { useZenReveal } from './hooks/useZenReveal';
 
 type ModalKind = 'settings' | 'help' | 'extensions' | 'reminders' | 'sheet' | 'downloads' | null;
 
@@ -69,8 +70,6 @@ export function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [zenRevealTop, setZenRevealTop] = useState(false);
-  const [zenRevealSide, setZenRevealSide] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
 
   const dataRef = useRef<WorkspaceData | null>(null);
@@ -271,6 +270,13 @@ export function App() {
   useEffect(() => {
     api.panels.setOverlay(overlayOpen);
   }, [overlayOpen]);
+
+  // --- zen hover reveal ---------------------------------------------------
+  const zenReveal = useZenReveal(
+    Boolean(settings?.zenMode),
+    Boolean(settings?.zenAutoReveal),
+    overlayOpen,
+  );
 
   // --- ensure open accounts of active workspace are mounted ---------------
   useEffect(() => {
@@ -786,14 +792,6 @@ export function App() {
     return off;
   }, [focusAccount, panelStates, updateData, updateSettings]);
 
-  // --- zen hover reveal ---------------------------------------------------
-  useEffect(() => {
-    if (!settings?.zenMode || !settings.zenAutoReveal) {
-      setZenRevealTop(false);
-      setZenRevealSide(false);
-    }
-  }, [settings?.zenMode, settings?.zenAutoReveal]);
-
   // --- alert handlers -----------------------------------------------------
   const goToReminderAccount = useCallback(
     (accountId: string) => {
@@ -838,15 +836,14 @@ export function App() {
   const focusedState = focusedId ? panelStates[focusedId] : undefined;
   const allMuted = openAccounts.length > 0 && openAccounts.every((a) => panelStates[a.id]?.muted);
   const zen = settings.zenMode;
-  const showChromeTop = !zen || zenRevealTop || Boolean(modal || dialog || alerts.length > 0);
-  const showChromeSide = !zen || zenRevealSide || Boolean(modal || dialog || alerts.length > 0);
+  const showChromeTop = zenReveal.showTop;
+  const showChromeSide = zenReveal.showSide;
   const focusedUrl = focusedState?.url ?? focusedAccount?.url ?? '';
   const isFavorite = data.bookmarks.some((b) => b.url === focusedUrl && focusedUrl !== '');
 
   const toggleZen = () => {
     void updateSettings({ zenMode: !settings.zenMode });
-    setZenRevealTop(false);
-    setZenRevealSide(false);
+    zenReveal.reset();
   };
 
   const platform = appInfo?.platform ?? 'win32';
@@ -918,23 +915,13 @@ export function App() {
           setFocusedId(null);
         }}
         hidden={zen && !showChromeSide}
-        onMouseEnter={() => {
-          if (zen && settings.zenAutoReveal) setZenRevealSide(true);
-        }}
-        onMouseLeave={() => {
-          if (zen) setZenRevealSide(false);
-        }}
+        {...zenReveal.sidebarEvents}
       />
 
       <div className="main">
         <div
           className={zen && !showChromeTop ? 'topbar-wrap zen-hidden' : 'topbar-wrap'}
-          onMouseEnter={() => {
-            if (zen && settings.zenAutoReveal) setZenRevealTop(true);
-          }}
-          onMouseLeave={() => {
-            if (zen) setZenRevealTop(false);
-          }}
+          {...zenReveal.topbarEvents}
         >
           <TopBar
             t={t}
@@ -1058,17 +1045,13 @@ export function App() {
         />
       </div>
 
-      {zen && settings.zenAutoReveal && (
-        <>
-          {!showChromeSide && (
-            <div className="zen-zone side" onMouseEnter={() => setZenRevealSide(true)} />
-          )}
-          {!showChromeTop && (
-            <div className="zen-zone top" onMouseEnter={() => setZenRevealTop(true)} />
-          )}
-          {zenRevealTop && <div className="zen-hint top">{t('zenHint')}</div>}
-        </>
+      {zenReveal.showSideZone && (
+        <div className="zen-zone side" {...zenReveal.sideZoneEvents} />
       )}
+      {zenReveal.showTopZone && (
+        <div className="zen-zone top" {...zenReveal.topZoneEvents} />
+      )}
+      {zenReveal.showHint && <div className="zen-hint top">{t('zenHint')}</div>}
 
       {modal === 'settings' && (
         <SettingsModal

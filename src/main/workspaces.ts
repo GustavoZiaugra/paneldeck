@@ -151,7 +151,7 @@ export function normalizeWorkspaceData(raw: unknown): WorkspaceData {
         order: typeof inputA.order === 'number' ? inputA.order : index + 1,
         open: Boolean(inputA.open),
         zoom: Math.min(2, Math.max(0.5, Number(inputA.zoom) || 1)),
-        desktopMode: Boolean(inputA.desktopMode),
+        desktopMode: inputA.desktopMode === true,
       };
     });
 
