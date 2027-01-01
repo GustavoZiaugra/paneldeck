@@ -114,7 +114,9 @@ describe('PanelManager desktop mode', () => {
     expect(wc.loadURL).toHaveBeenCalledWith('https://example.test');
 
     manager.setBounds([{ id: 'acc-1', x: 0, y: 0, width: 640, height: 400 }]);
-    expect(wc.disableDeviceEmulation).toHaveBeenCalled();
+    // Electron 45 segfaults when disableDeviceEmulation() is called on a fresh
+    // WebContentsView during startup; desktop mode now uses page zoom only.
+    expect(wc.disableDeviceEmulation).not.toHaveBeenCalled();
     expect(wc.enableDeviceEmulation).not.toHaveBeenCalled();
     expect(wc.setZoomFactor).toHaveBeenLastCalledWith(0.5);
   });
@@ -147,10 +149,27 @@ describe('PanelManager desktop mode', () => {
 
     manager.setDesktopMode('acc-1', false);
     expect(wc.setZoomFactor).toHaveBeenLastCalledWith(1.5);
-    expect(wc.disableDeviceEmulation).toHaveBeenCalled();
+    expect(wc.disableDeviceEmulation).not.toHaveBeenCalled();
 
     manager.setDesktopMode('acc-1', true);
     expect(wc.setZoomFactor).toHaveBeenLastCalledWith(0.75);
+    expect(wc.disableDeviceEmulation).not.toHaveBeenCalled();
+    expect(wc.enableDeviceEmulation).not.toHaveBeenCalled();
+  });
+
+  it('never touches device emulation APIs through the full viewport lifecycle', () => {
+    const { manager } = createManager();
+    manager.mount({ id: 'acc-1', url: 'https://example.test', zoom: 1, desktopMode: true });
+    const wc = mocks.views[0].webContents;
+    manager.setBounds([{ id: 'acc-1', x: 0, y: 0, width: 640, height: 400 }]);
+    wc.emit('did-navigate', {}, 'https://twitch.tv/example');
+    wc.emit('did-finish-load');
+    manager.setZoom('acc-1', 1.5);
+    manager.setDesktopMode('acc-1', false);
+    manager.setDesktopMode('acc-1', true);
+
+    expect(wc.disableDeviceEmulation).not.toHaveBeenCalled();
+    expect(wc.enableDeviceEmulation).not.toHaveBeenCalled();
   });
 
   it('emits desktopMode changes to the renderer', () => {

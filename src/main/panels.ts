@@ -551,7 +551,6 @@ export class PanelManager {
     const wc = entry.view.webContents;
     if (wc.isDestroyed()) return;
     try {
-      wc.disableDeviceEmulation();
       const factor = viewportZoomFactor({
         desktopMode: entry.state.desktopMode,
         zoom: entry.state.zoom,

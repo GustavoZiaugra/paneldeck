@@ -32,6 +32,12 @@ import { syncGpuPreference } from './gpu';
 
 const appId = 'dev.paneldeck.app';
 
+const smokeUserData = process.env.PANELDECK_SMOKE_USER_DATA;
+if (smokeUserData) {
+  fs.mkdirSync(smokeUserData, { recursive: true });
+  app.setPath('userData', smokeUserData);
+}
+
 if (process.platform === 'win32') app.setAppUserModelId(appId);
 
 // Windows native occlusion tracking can falsely mark sibling WebContentsViews
