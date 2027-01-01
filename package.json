@@ -1,7 +1,7 @@
 {
   "name": "paneldeck",
   "productName": "PanelDeck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PanelDeck: open-source multi-session browser with workspaces, panels and isolated account sessions.",
   "main": "out/main/index.js",
   "license": "MIT",
@@ -46,7 +46,11 @@
     "productName": "PanelDeck",
     "artifactName": "PanelDeck-${version}-${os}-${arch}.${ext}",
     "npmRebuild": false,
-    "electronLanguages": ["en-US", "pt-BR", "es"],
+    "electronLanguages": [
+      "en-US",
+      "pt-BR",
+      "es"
+    ],
     "directories": {
       "output": "dist"
     },
@@ -60,12 +64,21 @@
         "to": "extensions"
       }
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "GustavoZiaugra",
+        "repo": "paneldeck"
+      }
+    ],
     "win": {
       "icon": "build/icon.png",
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
@@ -78,7 +91,10 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["arm64", "x64"]
+          "arch": [
+            "arm64",
+            "x64"
+          ]
         }
       ],
       "category": "public.app-category.productivity",
@@ -91,10 +107,15 @@
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "category": "Network"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

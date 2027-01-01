@@ -241,6 +241,12 @@ export function App() {
       setReminderFocusId(id);
       setModal('reminders');
     });
+    const offUpdate = api.updates.onEvent((state) => {
+      if (state.status === 'downloaded') {
+        const tNow = createTranslator(settingsRef.current?.language ?? 'system');
+        showToast(tNow('updateReadyToast'));
+      }
+    });
     const offOnline = () => setOnline(navigator.onLine);
     window.addEventListener('online', offOnline);
     window.addEventListener('offline', offOnline);
@@ -252,10 +258,11 @@ export function App() {
       offDownloads();
       offAlert();
       offReminderFocus();
+      offUpdate();
       window.removeEventListener('online', offOnline);
       window.removeEventListener('offline', offOnline);
     };
-  }, [updateData]);
+  }, [showToast, updateData]);
 
   // --- apply theme / language attributes ----------------------------------
   useEffect(() => {

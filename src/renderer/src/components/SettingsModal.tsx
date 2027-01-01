@@ -8,15 +8,16 @@ import {
   Puzzle,
   Settings2,
   SlidersHorizontal,
+  RefreshCw,
   Stethoscope,
 } from 'lucide-react';
-import type { AppInfo, PanelDiagnostic, Settings } from '../../../shared/types';
+import type { AppInfo, PanelDiagnostic, Settings, UpdateState } from '../../../shared/types';
 import { LAYOUTS } from '../../../shared/types';
 import type { Translate } from '../i18n';
 import { api } from '../api';
 import { Field, Modal, Toggle } from './ui';
 
-type Section = 'general' | 'navigation' | 'downloads' | 'extensions' | 'diagnostics' | 'about';
+type Section = 'general' | 'navigation' | 'downloads' | 'extensions' | 'updates' | 'diagnostics' | 'about';
 
 export function SettingsModal(props: {
   t: Translate;
@@ -32,6 +33,7 @@ export function SettingsModal(props: {
   const [section, setSection] = useState<Section>('general');
   const [diagnostics, setDiagnostics] = useState<PanelDiagnostic[]>([]);
   const [loadingDiag, setLoadingDiag] = useState(false);
+  const [updateState, setUpdateState] = useState<UpdateState | null>(null);
 
   const loadDiagnostics = async () => {
     setLoadingDiag(true);
@@ -46,11 +48,42 @@ export function SettingsModal(props: {
     if (section === 'diagnostics') void loadDiagnostics();
   }, [section]);
 
+  useEffect(() => {
+    void api.updates.status().then(setUpdateState);
+    return api.updates.onEvent(setUpdateState);
+  }, []);
+
+  const describeUpdate = (state: UpdateState | null): string => {
+    if (!state) return '';
+    switch (state.status) {
+      case 'unsupported':
+        if (state.reason === 'development') return t('updUnsupportedDev');
+        if (state.reason === 'macos-requires-signed-build') return t('updUnsupportedMac');
+        if (state.reason === 'appimage-only') return t('updUnsupportedAppImage');
+        return t('updUnsupported');
+      case 'checking':
+        return t('updChecking');
+      case 'available':
+        return t('updAvailable', { version: state.version ?? '' });
+      case 'downloading':
+        return t('updDownloading', { percent: state.percent ?? 0 });
+      case 'downloaded':
+        return t('updDownloaded', { version: state.version ?? '' });
+      case 'not-available':
+        return t('updNotAvailable');
+      case 'error':
+        return t('updError', { error: state.error ?? '' });
+      default:
+        return t('updIdle');
+    }
+  };
+
   const sections: Array<{ id: Section; label: string; icon: React.ReactNode; intro: string }> = [
     { id: 'general', label: t('secGeneral'), icon: <Settings2 size={16} />, intro: t('settingsIntro_general') },
     { id: 'navigation', label: t('secNavigation'), icon: <SlidersHorizontal size={16} />, intro: t('settingsIntro_navigation') },
     { id: 'downloads', label: t('secDownloads'), icon: <Download size={16} />, intro: t('settingsIntro_downloads') },
     { id: 'extensions', label: t('secExtensions'), icon: <Puzzle size={16} />, intro: t('settingsIntro_extensions') },
+    { id: 'updates', label: t('secUpdates'), icon: <RefreshCw size={16} />, intro: t('settingsIntro_updates') },
     { id: 'diagnostics', label: t('secDiagnostics'), icon: <Stethoscope size={16} />, intro: t('settingsIntro_diagnostics') },
     { id: 'about', label: t('secAbout'), icon: <Info size={16} />, intro: t('settingsIntro_about') },
   ];
@@ -293,6 +326,41 @@ export function SettingsModal(props: {
               <button className="btn primary" onClick={props.onOpenExtensions}>
                 <Puzzle size={15} /> {t('extensionsTitle')}
               </button>
+            </div>
+          )}
+
+          {section === 'updates' && (
+            <div className="update-panel">
+              <p className="muted small">
+                {t('currentVersion')}: <strong className="mono">{props.appInfo?.version ?? '0.0.0'}</strong>
+              </p>
+              <p className="update-status">{describeUpdate(updateState)}</p>
+              {updateState?.status === 'downloading' && (
+                <div className="progress">
+                  <div className="progress-bar" style={{ width: `${updateState.percent ?? 0}%` }} />
+                </div>
+              )}
+              <div className="button-row">
+                {updateState?.status === 'downloaded' ? (
+                  <button className="btn primary" onClick={() => api.updates.install()}>
+                    <RefreshCw size={15} /> {t('installUpdate')}
+                  </button>
+                ) : (
+                  <button
+                    className="btn primary"
+                    disabled={
+                      !updateState ||
+                      updateState.status === 'unsupported' ||
+                      updateState.status === 'checking' ||
+                      updateState.status === 'downloading' ||
+                      updateState.status === 'available'
+                    }
+                    onClick={() => void api.updates.check().then(setUpdateState)}
+                  >
+                    <RefreshCw size={15} /> {t('checkUpdates')}
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

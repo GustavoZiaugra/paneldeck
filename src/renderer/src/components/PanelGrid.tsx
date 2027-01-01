@@ -67,6 +67,10 @@ export function PanelGrid(props: {
   }, [openAccounts, workspace.layout, focusedId]);
 
   const visibleKey = visibleAccounts.map((a) => a.id).join(',');
+  const mountedKey = visibleAccounts
+    .filter((a) => mountedIds.has(a.id))
+    .map((a) => a.id)
+    .join(',');
 
   const sendBounds = useCallback(() => {
     if (boundsFrame.current !== null) return;
@@ -95,6 +99,13 @@ export function PanelGrid(props: {
     sendBounds();
   }, [visibleKey, sendBounds]);
 
+  // A panel becomes "mounted" one render after mount() is requested; attributes
+  // on its viewport placeholder only exist after that render, so report bounds
+  // again whenever the set of mounted visible panels changes.
+  useEffect(() => {
+    sendBounds();
+  }, [mountedKey, sendBounds]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -106,11 +117,11 @@ export function PanelGrid(props: {
       observer.disconnect();
       window.removeEventListener('resize', sendBounds);
     };
-  }, [sendBounds, visibleKey, props.hidden]);
+  }, [sendBounds, visibleKey, mountedKey, props.hidden]);
 
   useLayoutEffect(() => {
     sendBounds();
-  }, [sendBounds, visibleKey, workspace.layout, workspace.ratios.col, workspace.ratios.row, props.hidden]);
+  }, [sendBounds, visibleKey, mountedKey, workspace.layout, workspace.ratios.col, workspace.ratios.row, props.hidden]);
 
   useEffect(() => {
     return () => {

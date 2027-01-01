@@ -177,3 +177,21 @@ export interface LiteConfig {
   hiddenFpsCap: number;
   resolution: number;
 }
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'not-available'
+  | 'error'
+  | 'unsupported';
+
+export interface UpdateState {
+  status: UpdateStatus;
+  version?: string;
+  percent?: number;
+  error?: string;
+  reason?: string;
+}

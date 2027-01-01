@@ -8,6 +8,7 @@ import type {
   Reminder,
   Settings,
   SpreadsheetData,
+  UpdateState,
   WorkspaceData,
 } from '../shared/types';
 import type { IpcResult, PanelDeckApi, PanelBounds } from '../shared/api';
@@ -112,6 +113,12 @@ const api: PanelDeckApi = {
   },
   metrics: {
     get: () => invoke<{ cpu: number; memoryMB: number }>('metrics:get'),
+  },
+  updates: {
+    status: () => invoke<UpdateState>('updates:status'),
+    check: () => invoke<UpdateState>('updates:check'),
+    install: () => send('updates:install'),
+    onEvent: (cb) => on<UpdateState>('updates:event', cb),
   },
   log: {
     write: (level, scope, message) => send('log:write', level, scope, message),

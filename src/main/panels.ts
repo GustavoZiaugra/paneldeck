@@ -47,6 +47,7 @@ export class PanelManager {
   private visibleIds = new Set<string>();
   private overlayOpen = false;
   private activeId: string | null = null;
+  private topId: string | null = null;
   private shortcutTargets = new Set<number>();
   private readonly liteDefaults = { reduceMotion: false, fpsCap: 0, hiddenFpsCap: 0, resolution: 1 };
 
@@ -63,7 +64,18 @@ export class PanelManager {
       const entry = [...this.entries.values()].find(
         (candidate) => candidate.view.webContents.id === event.sender.id,
       );
-      if (entry) this.activate(entry.id, false);
+      if (!entry) return;
+      this.markActive(entry.id);
+      // On Windows a click inside an unfocused WebContentsView does not always
+      // hand keyboard focus to that view. Explicitly focus its web contents so
+      // typing goes to the panel the user clicked, not to the first one.
+      try {
+        if (!entry.view.webContents.isDestroyed() && !entry.view.webContents.isFocused()) {
+          entry.view.webContents.focus();
+        }
+      } catch {
+        /* ignore */
+      }
     });
   }
 
@@ -99,11 +111,24 @@ export class PanelManager {
     this.emitState(id, entry.state);
   }
 
-  private activate(id: string, focusWebContents: boolean): void {
-    if (!this.entries.has(id)) return;
-    const changed = this.activeId !== id;
+  private markActive(id: string): void {
+    if (!this.entries.has(id) || this.activeId === id) return;
     this.activeId = id;
-    this.bringToFront(id);
+    if (!this.win.isDestroyed()) {
+      this.win.webContents.send('panels:focused', id);
+    }
+  }
+
+  /**
+   * Mark a panel as active. Only re-orders native child views when explicitly
+   * requested (sidebar, header, shortcut); interaction events coming from the
+   * page itself must never re-add the WebContentsView, or Windows loses the
+   * keyboard focus of the input the user just clicked into.
+   */
+  private activate(id: string, focusWebContents: boolean, raise = true): void {
+    if (!this.entries.has(id)) return;
+    this.markActive(id);
+    if (raise && this.topId !== id) this.bringToFront(id);
     if (focusWebContents) {
       try {
         this.entries.get(id)?.view.webContents.focus();
@@ -111,17 +136,15 @@ export class PanelManager {
         /* ignore */
       }
     }
-    if (changed && !this.win.isDestroyed()) {
-      this.win.webContents.send('panels:focused', id);
-    }
   }
 
   private bringToFront(id: string): void {
     const entry = this.entries.get(id);
-    if (!entry || this.win.isDestroyed()) return;
+    if (!entry || this.win.isDestroyed() || this.topId === id) return;
     try {
       this.win.contentView.removeChildView(entry.view);
       this.win.contentView.addChildView(entry.view);
+      this.topId = id;
     } catch {
       /* ignore */
     }
@@ -160,6 +183,7 @@ export class PanelManager {
     this.entries.set(id, entry);
     this.shortcutTargets.add(view.webContents.id);
     this.win.contentView.addChildView(view);
+    this.topId = id;
     view.setVisible(false);
 
     const pending = this.pendingBounds.get(id);
@@ -193,7 +217,7 @@ export class PanelManager {
     // Preload may ask for lite config in a synchronous IPC while the view starts.
     this.emitState(id, { ...entry.state });
     this.applyVisibility(entry);
-    this.activate(id, false);
+    this.activate(id, false, false);
     void ses;
   }
 
@@ -244,7 +268,7 @@ export class PanelManager {
     });
 
     wc.on('before-input-event', (event, input) => {
-      this.activate(id, false);
+      this.markActive(id);
       const action = this.shortcutFromInput(input);
       if (action) {
         event.preventDefault();
@@ -351,6 +375,7 @@ export class PanelManager {
     this.visibleIds.delete(id);
     this.pendingBounds.delete(id);
     this.shortcutTargets.delete(entry.view.webContents.id);
+    if (this.topId === id) this.topId = null;
     try {
       this.win.contentView.removeChildView(entry.view);
     } catch {

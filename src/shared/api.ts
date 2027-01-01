@@ -10,6 +10,7 @@ import type {
   Settings,
   SheetTab,
   SpreadsheetData,
+  UpdateState,
   Workspace,
   WorkspaceData,
 } from './types';
@@ -113,6 +114,12 @@ export interface PanelDeckApi {
   };
   metrics: {
     get(): Promise<{ cpu: number; memoryMB: number }>;
+  };
+  updates: {
+    status(): Promise<UpdateState>;
+    check(): Promise<UpdateState>;
+    install(): void;
+    onEvent(cb: (state: UpdateState) => void): () => void;
   };
   log: {
     write(level: string, scope: string, message: string): void;

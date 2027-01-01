@@ -27,6 +27,7 @@ import { DownloadManager } from './downloads';
 import { ExtensionManager } from './extensions';
 import { ReminderManager } from './reminders';
 import { SpreadsheetManager } from './spreadsheet';
+import { UpdateManager } from './updater';
 
 const appId = 'dev.paneldeck.app';
 
@@ -45,6 +46,7 @@ let downloads: DownloadManager;
 let extensions: ExtensionManager;
 let reminders: ReminderManager;
 let spreadsheet: SpreadsheetManager;
+let updater: UpdateManager;
 
 const WINDOW_DEFAULTS = { width: 1360, height: 820, minWidth: 960, minHeight: 600 };
 let windowStateFile = '';
@@ -468,6 +470,19 @@ function registerIpc(): void {
     return spreadsheet.importData();
   });
 
+  ipcMain.handle('updates:status', (event) => {
+    if (!isTrustedSender(event)) throw new Error('forbidden');
+    return updater.status();
+  });
+  ipcMain.handle('updates:check', (event) => {
+    if (!isTrustedSender(event)) throw new Error('forbidden');
+    return updater.check();
+  });
+  ipcMain.on('updates:install', (event) => {
+    if (!isTrustedSender(event)) return;
+    updater.install();
+  });
+
   ipcMain.handle('metrics:get', (event) => {
     if (!isTrustedSender(event)) throw new Error('forbidden');
     return { cpu: 0, memoryMB: Math.round(process.memoryUsage().rss / (1024 * 1024)) };
@@ -524,6 +539,7 @@ async function bootstrap(): Promise<void> {
   reminders = new ReminderManager(logger, () => mainWindow);
   reminders.start();
   spreadsheet = new SpreadsheetManager(() => mainWindow);
+  updater = new UpdateManager(logger, () => mainWindow);
   windowStateFile = 'window-state.json';
 
   Menu.setApplicationMenu(null);
@@ -532,6 +548,7 @@ async function bootstrap(): Promise<void> {
   if (!mainWindow) return;
   panels = new PanelManager(mainWindow, sessions, logger);
   registerMainWindowShortcuts(mainWindow);
+  updater.start();
 
   app.on('second-instance', () => {
     if (!mainWindow) return;
@@ -546,6 +563,7 @@ async function bootstrap(): Promise<void> {
 
   app.on('before-quit', () => {
     reminders?.stop();
+    updater?.stop();
     void sessions?.flushAll();
   });
 
