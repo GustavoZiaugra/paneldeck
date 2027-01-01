@@ -83,6 +83,8 @@ export function Sidebar(props: {
   onClearCache: (account: Account) => void;
   onOpenAll: () => void;
   onCloseAll: () => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }) {
   const { t, data, workspace, accounts, panelStates, focusedId, collapsed } = props;
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -107,7 +109,12 @@ export function Sidebar(props: {
 
   if (collapsed) {
     return (
-      <aside className={`sidebar collapsed ${props.hidden ? 'zen-hidden' : ''}`} aria-label={t('workspaces')}>
+      <aside
+        className={`sidebar collapsed ${props.hidden ? 'zen-hidden' : ''}`}
+        aria-label={t('workspaces')}
+        onMouseEnter={props.onMouseEnter}
+        onMouseLeave={props.onMouseLeave}
+      >
         <button className="icon-btn sidebar-expand" onClick={props.onToggleCollapse} title={t('expand')}>
           <ChevronRight size={18} />
         </button>
@@ -132,7 +139,12 @@ export function Sidebar(props: {
   }
 
   return (
-    <aside className="sidebar" aria-label={t('workspaces')}>
+    <aside
+      className="sidebar"
+      aria-label={t('workspaces')}
+      onMouseEnter={props.onMouseEnter}
+      onMouseLeave={props.onMouseLeave}
+    >
       <div className="sidebar-head">
         <span className="sidebar-title">{t('workspaces')}</span>
         <div className="sidebar-head-actions">

@@ -78,17 +78,12 @@ export function App() {
   const focusedRef = useRef<string | null>(null);
   const mountedRef = useRef<Set<string>>(new Set());
   const saveTimer = useRef<number | null>(null);
-  const revealTimer = useRef<number | null>(null);
   const toastTimer = useRef<number | null>(null);
   const lastPersistedUrl = useRef<Map<string, string>>(new Map());
-  const zenRevealTopRef = useRef(false);
-  const zenRevealSideRef = useRef(false);
 
   dataRef.current = data;
   settingsRef.current = settings;
   focusedRef.current = focusedId;
-  zenRevealTopRef.current = zenRevealTop;
-  zenRevealSideRef.current = zenRevealSide;
 
   const t = useMemo(() => createTranslator(settings?.language ?? 'system'), [settings?.language]);
   const locale = useMemo(() => languageToLocale(settings?.language ?? 'system'), [settings?.language]);
@@ -787,22 +782,11 @@ export function App() {
 
   // --- zen hover reveal ---------------------------------------------------
   useEffect(() => {
-    if (!settings?.zenMode) {
+    if (!settings?.zenMode || !settings.zenAutoReveal) {
       setZenRevealTop(false);
       setZenRevealSide(false);
     }
-  }, [settings?.zenMode]);
-
-  const reveal = useCallback((zone: 'top' | 'side') => {
-    if (!settingsRef.current?.zenMode || !settingsRef.current.zenAutoReveal) return;
-    if (zone === 'top') setZenRevealTop(true);
-    else setZenRevealSide(true);
-    if (revealTimer.current) window.clearTimeout(revealTimer.current);
-    revealTimer.current = window.setTimeout(() => {
-      if (!zenRevealTopRef.current && !zenRevealSideRef.current) return;
-      // Only collapse when the pointer is no longer over the revealed chrome.
-    }, 100);
-  }, []);
+  }, [settings?.zenMode, settings?.zenAutoReveal]);
 
   // --- alert handlers -----------------------------------------------------
   const goToReminderAccount = useCallback(
@@ -928,10 +912,24 @@ export function App() {
           setFocusedId(null);
         }}
         hidden={zen && !showChromeSide}
+        onMouseEnter={() => {
+          if (zen && settings.zenAutoReveal) setZenRevealSide(true);
+        }}
+        onMouseLeave={() => {
+          if (zen) setZenRevealSide(false);
+        }}
       />
 
       <div className="main">
-        <div className={zen && !showChromeTop ? 'topbar-wrap zen-hidden' : 'topbar-wrap'}>
+        <div
+          className={zen && !showChromeTop ? 'topbar-wrap zen-hidden' : 'topbar-wrap'}
+          onMouseEnter={() => {
+            if (zen && settings.zenAutoReveal) setZenRevealTop(true);
+          }}
+          onMouseLeave={() => {
+            if (zen) setZenRevealTop(false);
+          }}
+        >
           <TopBar
             t={t}
             workspace={activeWorkspace}
@@ -1050,22 +1048,12 @@ export function App() {
 
       {zen && settings.zenAutoReveal && (
         <>
-          <div
-            className="zen-zone top"
-            onMouseEnter={() => {
-              setZenRevealTop(true);
-              reveal('top');
-            }}
-            onMouseLeave={() => setZenRevealTop(false)}
-          />
-          <div
-            className="zen-zone side"
-            onMouseEnter={() => {
-              setZenRevealSide(true);
-              reveal('side');
-            }}
-            onMouseLeave={() => setZenRevealSide(false)}
-          />
+          {!showChromeSide && (
+            <div className="zen-zone side" onMouseEnter={() => setZenRevealSide(true)} />
+          )}
+          {!showChromeTop && (
+            <div className="zen-zone top" onMouseEnter={() => setZenRevealTop(true)} />
+          )}
           {zenRevealTop && <div className="zen-hint top">{t('zenHint')}</div>}
         </>
       )}
