@@ -66,6 +66,10 @@ npm run dev
 
 > Some npm versions block dependency install scripts by default. If Electron's binary is missing after `npm install`, run `node node_modules/electron/install.js`.
 
+## Development workflow
+
+Branch, pull-request, CI and release steps are documented in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Every PR must pass the GitHub Actions CI workflow (typecheck, tests and build) before merge.
+
 ## Scripts
 
 | Script | Description |

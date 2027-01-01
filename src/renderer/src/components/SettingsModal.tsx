@@ -69,6 +69,8 @@ export function SettingsModal(props: {
         return t('updDownloading', { percent: state.percent ?? 0 });
       case 'downloaded':
         return t('updDownloaded', { version: state.version ?? '' });
+      case 'installing':
+        return t('updInstalling');
       case 'not-available':
         return t('updNotAvailable');
       case 'error':
@@ -359,6 +361,7 @@ export function SettingsModal(props: {
                       updateState.status === 'unsupported' ||
                       updateState.status === 'checking' ||
                       updateState.status === 'downloading' ||
+                      updateState.status === 'installing' ||
                       updateState.status === 'available'
                     }
                     onClick={() => void api.updates.check().then(setUpdateState)}

@@ -7,6 +7,7 @@ import type {
   PanelState,
   Reminder,
   Settings,
+  UpdateState,
   Workspace,
   WorkspaceData,
 } from '../../shared/types';
@@ -24,6 +25,7 @@ import { RemindersModal } from './components/RemindersModal';
 import { SpreadsheetModal } from './components/SpreadsheetModal';
 import { AccountDialog, COLORS, WorkspaceDialog } from './components/dialogs';
 import { ConfirmDialog, formatDateTime } from './components/ui';
+import { UpdatePopup, shouldShowUpdatePopup, updatePopupKey } from './components/UpdatePopup';
 import { useZenReveal } from './hooks/useZenReveal';
 
 type ModalKind = 'settings' | 'help' | 'extensions' | 'reminders' | 'sheet' | 'downloads' | null;
@@ -70,6 +72,8 @@ export function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [updateState, setUpdateState] = useState<UpdateState | null>(null);
+  const [dismissedUpdateKey, setDismissedUpdateKey] = useState<string | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
 
   const dataRef = useRef<WorkspaceData | null>(null);
@@ -145,12 +149,13 @@ export function App() {
     let cancelled = false;
     (async () => {
       try {
-        const [loadedSettings, loadedData, info, states, dlList] = await Promise.all([
+        const [loadedSettings, loadedData, info, states, dlList, updateStatus] = await Promise.all([
           api.settings.get(),
           api.workspace.get(),
           api.app.info(),
           api.panels.getStates(),
           api.downloads.list(),
+          api.updates.status(),
         ]);
         if (cancelled) return;
         settingsRef.current = loadedSettings;
@@ -159,6 +164,7 @@ export function App() {
         setDataState(loadedData);
         setAppInfo(info);
         setDownloads(dlList);
+        setUpdateState(updateStatus);
         const stateMap: Record<string, PanelState> = {};
         const mounted = new Set<string>();
         for (const state of states) {
@@ -236,10 +242,7 @@ export function App() {
       setModal('reminders');
     });
     const offUpdate = api.updates.onEvent((state) => {
-      if (state.status === 'downloaded') {
-        const tNow = createTranslator(settingsRef.current?.language ?? 'system');
-        showToast(tNow('updateReadyToast'));
-      }
+      setUpdateState(state);
     });
     const offOnline = () => setOnline(navigator.onLine);
     window.addEventListener('online', offOnline);
@@ -266,7 +269,8 @@ export function App() {
   }, [settings, locale]);
 
   // --- overlay panels while DOM dialogs are visible -----------------------
-  const overlayOpen = Boolean(modal || dialog || alerts.length > 0);
+  const updatePopupVisible = shouldShowUpdatePopup(updateState, dismissedUpdateKey);
+  const overlayOpen = Boolean(modal || dialog || alerts.length > 0 || updatePopupVisible);
   useEffect(() => {
     api.panels.setOverlay(overlayOpen);
   }, [overlayOpen]);
@@ -1052,6 +1056,15 @@ export function App() {
         <div className="zen-zone top" {...zenReveal.topZoneEvents} />
       )}
       {zenReveal.showHint && <div className="zen-hint top">{t('zenHint')}</div>}
+
+      {updatePopupVisible && updateState && (
+        <UpdatePopup
+          t={t}
+          state={updateState}
+          onInstall={() => api.updates.install()}
+          onDismiss={() => setDismissedUpdateKey(updatePopupKey(updateState))}
+        />
+      )}
 
       {modal === 'settings' && (
         <SettingsModal
