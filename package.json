@@ -27,11 +27,6 @@
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:all": "npm run build && electron-builder -mwl"
   },
-  "dependencies": {
-    "lucide-react": "^1.98.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
@@ -40,6 +35,9 @@
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "lucide-react": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"
   },
@@ -48,6 +46,7 @@
     "productName": "PanelDeck",
     "artifactName": "PanelDeck-${version}-${os}-${arch}.${ext}",
     "npmRebuild": false,
+    "electronLanguages": ["en-US", "pt-BR", "es"],
     "directories": {
       "output": "dist"
     },
@@ -67,10 +66,6 @@
         {
           "target": "nsis",
           "arch": ["x64"]
-        },
-        {
-          "target": "zip",
-          "arch": ["x64"]
         }
       ]
     },
@@ -84,10 +79,6 @@
         {
           "target": "dmg",
           "arch": ["arm64", "x64"]
-        },
-        {
-          "target": "zip",
-          "arch": ["arm64", "x64"]
         }
       ],
       "category": "public.app-category.productivity",
@@ -100,10 +91,6 @@
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64"]
-        },
-        {
-          "target": "tar.gz",
           "arch": ["x64"]
         }
       ],

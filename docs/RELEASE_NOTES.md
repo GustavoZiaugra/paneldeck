@@ -2,16 +2,14 @@
 
 First public release. Clean-room, MIT-licensed multi-session desktop browser with workspaces.
 
-## Artifacts
+## Downloads
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `PanelDeck-0.1.0-mac-arm64.dmg` / `.zip` | Unsigned |
-| macOS (Intel) | `PanelDeck-0.1.0-mac-x64.dmg` / `.zip` | Unsigned |
+| macOS (Apple Silicon) | `PanelDeck-0.1.0-mac-arm64.dmg` | Unsigned |
+| macOS (Intel) | `PanelDeck-0.1.0-mac-x64.dmg` | Unsigned |
 | Windows (x64) | `PanelDeck-Setup-0.1.0-x64.exe` | NSIS installer, unsigned |
-| Windows (x64 portable) | `PanelDeck-0.1.0-win-x64.zip` | Unzip and run |
 | Linux (x64) | `PanelDeck-0.1.0-linux-x86_64.AppImage` | `chmod +x` and run |
-| Linux (x64 portable) | `PanelDeck-0.1.0-linux-x64.tar.gz` | Extract and run `paneldeck` |
 
 Checksums: see `SHA256SUMS.txt`.
 
