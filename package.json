@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
     "start": "npm run build && electron .",
     "dev": "node scripts/dev.mjs",
     "pack": "npm run build && electron-builder --dir",

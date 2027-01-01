@@ -44,10 +44,11 @@ npm run build
 
 4. Wait for CI. The workflow in `.github/workflows/ci.yml` runs on every pull request and every push to `main`, on Node.js 24, and executes:
 
-   - `npm ci`
+   - `npm ci` and Electron binary setup
    - `npm run typecheck`
    - `npm test`
    - `npm run build`
+   - `xvfb-run --auto-servernum npm run smoke` (real Electron startup smoke test)
 
    Check it from the terminal with:
 
@@ -78,8 +79,9 @@ Tests use Vitest (`vitest.config.ts`). Node tests cover main-process logic; rend
 | `src/renderer/src/hooks/useZenReveal.test.tsx` | Zen edge-hover reveal state machine |
 | `src/renderer/src/components/Sidebar.test.tsx` | Portaled workspace/account menus |
 | `src/renderer/src/components/UpdatePopup.test.tsx` | Update popup visibility and actions |
+| `scripts/smoke.mjs` | Real Electron startup: launches the app with a temp userData dir, waits for panels to mount and checks the process stays alive |
 
-Run `npm test` for a single pass or `npm run test:watch` while developing.
+Run `npm test` for a single pass or `npm run test:watch` while developing. Run `npm run smoke` after `npm run build` to exercise the real Electron startup path (on headless Linux use `xvfb-run --auto-servernum npm run smoke`).
 
 ## Release process
 

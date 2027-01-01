@@ -17,8 +17,6 @@ jobs:
   verify:
     name: Typecheck, test and build
     runs-on: ubuntu-latest
-    env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,8 +27,25 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Install Electron runtime dependencies
+        run: |
+          packages="xvfb libgtk-3-0 libgtk-3-0t64 libnss3 libgbm1 libasound2 libasound2t64 libxss1 libxtst6 libxkbfile1"
+          missing=""
+          for pkg in $packages; do
+            if ! dpkg -s "$pkg" >/dev/null 2>&1; then
+              missing="$missing $pkg"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends $missing || true
+          fi
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Ensure Electron binary
+        run: node node_modules/electron/install.js
 
       - name: Typecheck
         run: npm run typecheck
@@ -40,3 +55,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Smoke test startup
+        run: xvfb-run --auto-servernum npm run smoke
