@@ -12,8 +12,7 @@ import type { SessionManager } from './sessions';
 import type { AppLogger } from './store';
 import { getSettings, liteConfigOf } from './settings';
 import { isAllowedNavigationUrl } from '../shared/url';
-
-const DESKTOP_WIDTH = 1280;
+import { viewportZoomFactor } from './viewport';
 
 interface Entry {
   id: string;
@@ -237,7 +236,9 @@ export class PanelManager {
     });
     wc.on('did-navigate', (_event, url) => {
       this.patch(id, { url, ...navigationFlags(wc) });
+      this.applyViewport(id);
     });
+    wc.on('did-finish-load', () => this.applyViewport(id));
     wc.on('did-navigate-in-page', (_event, url, isMainFrame) => {
       if (isMainFrame) this.patch(id, { url, ...navigationFlags(wc) });
     });
@@ -550,24 +551,13 @@ export class PanelManager {
     const wc = entry.view.webContents;
     if (wc.isDestroyed()) return;
     try {
-      if (!entry.state.desktopMode) {
-        wc.disableDeviceEmulation();
-        wc.setZoomFactor(entry.state.zoom);
-        return;
-      }
-      const { width, height } = entry.bounds;
-      if (width <= 0 || height <= 0) return;
-      const scale = Math.min(Math.min(1, entry.state.zoom), width / DESKTOP_WIDTH);
-      const size = { width: Math.ceil(width / scale), height: Math.ceil(height / scale) };
-      wc.setZoomFactor(entry.state.zoom > 1 ? entry.state.zoom : 1);
-      wc.enableDeviceEmulation({
-        screenPosition: 'desktop',
-        screenSize: size,
-        viewSize: size,
-        viewPosition: { x: 0, y: 0 },
-        deviceScaleFactor: 0,
-        scale,
+      wc.disableDeviceEmulation();
+      const factor = viewportZoomFactor({
+        desktopMode: entry.state.desktopMode,
+        zoom: entry.state.zoom,
+        width: entry.bounds.width,
       });
+      if (factor !== null) wc.setZoomFactor(factor);
     } catch (error) {
       this.logger.warn('PANEL', `[account=${id}] viewport failed: ${String(error)}`);
     }
