@@ -1718,6 +1718,32 @@ kbd {
   transition: width 0.15s;
 }
 
+.progress-bar.indeterminate {
+  width: 40%;
+  animation: progress-indeterminate 1s ease-in-out infinite alternate;
+}
+
+@keyframes progress-indeterminate {
+  from {
+    margin-left: 0;
+  }
+  to {
+    margin-left: 60%;
+  }
+}
+
+.update-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.update-popup-message {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--text);
+}
+
 /* ---------- extensions ---------- */
 .warning-banner {
   display: flex;

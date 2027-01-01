@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { app, BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../shared/types';
@@ -5,6 +6,53 @@ import type { AppLogger } from './store';
 
 const INITIAL_DELAY_MS = 10_000;
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+const INSTALL_DELAY_MS = 150;
+const INSTALLER_START_TIMEOUT_MS = 15_000;
+const QUIT_AFTER_SPAWN_MS = 250;
+
+export function installerLaunchArgs(): string[] {
+  return ['--updated', '/S', '--force-run'];
+}
+
+/**
+ * Start the NSIS installer and resolve only once the OS has actually created
+ * the process. electron-updater 6's NsisUpdater fire-and-forgets this spawn,
+ * then quits immediately even when the launch fails, leaving the user with a
+ * closed app and no update installed.
+ */
+export function spawnInstaller(installerPath: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let timer: NodeJS.Timeout | null = null;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (error) reject(error);
+      else resolve();
+    };
+    const child = spawn(installerPath, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    timer = setTimeout(() => {
+      finish(new Error('Update installer did not start in time'));
+    }, INSTALLER_START_TIMEOUT_MS);
+    timer.unref?.();
+    child.once('error', (error) => finish(error));
+    child.once('spawn', () => {
+      child.unref();
+      finish();
+    });
+  });
+}
+
+export interface UpdateManagerDeps {
+  platform?: NodeJS.Platform;
+  spawnInstaller?: (installerPath: string, args: string[]) => Promise<void>;
+  quit?: () => void;
+}
 
 export class UpdateManager {
   private state: UpdateState;
@@ -12,20 +60,28 @@ export class UpdateManager {
   private initialTimer: NodeJS.Timeout | null = null;
   private interval: NodeJS.Timeout | null = null;
   private checking = false;
+  private downloadedFile: string | null = null;
+  private readonly platform: NodeJS.Platform;
+  private readonly launchInstaller: (installerPath: string, args: string[]) => Promise<void>;
+  private readonly quitApp: () => void;
 
   constructor(
     private logger: AppLogger,
     private getWindow: () => BrowserWindow | null,
+    deps: UpdateManagerDeps = {},
   ) {
+    this.platform = deps.platform ?? process.platform;
+    this.launchInstaller = deps.spawnInstaller ?? spawnInstaller;
+    this.quitApp = deps.quit ?? (() => app.quit());
     const reason = this.unsupportedReason();
     this.state = reason ? { status: 'unsupported', reason } : { status: 'idle' };
   }
 
   private unsupportedReason(): string | null {
     if (!app.isPackaged) return 'development';
-    if (process.platform === 'darwin') return 'macos-requires-signed-build';
-    if (process.platform === 'linux' && !process.env.APPIMAGE) return 'appimage-only';
-    if (process.platform !== 'win32' && process.platform !== 'linux') return 'unsupported-platform';
+    if (this.platform === 'darwin') return 'macos-requires-signed-build';
+    if (this.platform === 'linux' && !process.env.APPIMAGE) return 'appimage-only';
+    if (this.platform !== 'win32' && this.platform !== 'linux') return 'unsupported-platform';
     return null;
   }
 
@@ -55,16 +111,20 @@ export class UpdateManager {
       debug: (message?: unknown) => this.logger.debug('updater', String(message ?? '')),
     } as unknown as typeof autoUpdater.logger;
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
+    // Installation is controlled explicitly by install() so Windows can verify
+    // that the installer process started before quitting.
+    autoUpdater.autoInstallOnAppQuit = false;
 
     autoUpdater.on('checking-for-update', () => {
       this.setState({ status: 'checking' });
     });
     autoUpdater.on('update-available', (info) => {
+      this.downloadedFile = null;
       this.setState({ status: 'available', version: info.version });
     });
     autoUpdater.on('update-not-available', () => {
       this.checking = false;
+      this.downloadedFile = null;
       this.setState({ status: 'not-available' });
     });
     autoUpdater.on('download-progress', (progress) => {
@@ -76,6 +136,7 @@ export class UpdateManager {
     });
     autoUpdater.on('update-downloaded', (info) => {
       this.checking = false;
+      this.downloadedFile = typeof info?.downloadedFile === 'string' ? info.downloadedFile : null;
       this.logger.info('updater', `update downloaded: ${info.version}`);
       this.setState({ status: 'downloaded', version: info.version, percent: 100 });
     });
@@ -109,7 +170,7 @@ export class UpdateManager {
   async check(): Promise<UpdateState> {
     if (!this.supported || this.checking) return this.status();
     const status = this.state.status;
-    if (status === 'downloading' || status === 'downloaded' || status === 'available') {
+    if (status === 'downloading' || status === 'downloaded' || status === 'available' || status === 'installing') {
       return this.status();
     }
     this.checking = true;
@@ -126,16 +187,42 @@ export class UpdateManager {
   }
 
   install(): void {
-    if (this.state.status !== 'downloaded') return;
-    this.logger.info('updater', 'installing update and restarting');
+    if (this.state.status !== 'downloaded' || !this.state.version) return;
+    const version = this.state.version;
+    this.setState({ status: 'installing', version, percent: 100 });
+    this.logger.info('updater', `installing update and restarting: ${version}`);
     // Small delay so the IPC promise / renderer finishes before quitting.
     setTimeout(() => {
-      try {
-        autoUpdater.quitAndInstall(true, true);
-      } catch (error) {
-        this.logger.error('updater', `quitAndInstall failed: ${String(error)}`);
-        this.setState({ status: 'error', error: String(error) });
+      void this.performInstall(version);
+    }, INSTALL_DELAY_MS);
+  }
+
+  private async performInstall(version: string): Promise<void> {
+    try {
+      if (this.platform === 'win32') {
+        const installerPath = this.downloadedFile;
+        if (!installerPath) {
+          throw new Error('Downloaded update installer not found');
+        }
+        this.logger.info('updater', `starting installer: ${installerPath}`);
+        await this.launchInstaller(installerPath, installerLaunchArgs());
+        this.logger.info('updater', 'installer started, quitting app');
+        setTimeout(() => {
+          try {
+            this.quitApp();
+          } catch (error) {
+            const message = String((error as Error)?.message ?? error);
+            this.logger.error('updater', `quit failed: ${message}`);
+            this.setState({ status: 'error', version, error: message });
+          }
+        }, QUIT_AFTER_SPAWN_MS);
+        return;
       }
-    }, 150);
+      autoUpdater.quitAndInstall(true, true);
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error);
+      this.logger.error('updater', `install failed: ${message}`);
+      this.setState({ status: 'error', version, error: message });
+    }
   }
 }
