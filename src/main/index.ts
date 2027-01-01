@@ -317,7 +317,7 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle('panels:mount', (event, options: { id: string; url: string; zoom: number }) => {
+  ipcMain.handle('panels:mount', (event, options: { id: string; url: string; zoom: number; desktopMode?: boolean }) => {
     if (!isTrustedSender(event)) throw new Error('forbidden');
     if (!options || typeof options.id !== 'string') return;
     panels.mount(options);

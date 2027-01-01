@@ -287,7 +287,12 @@ export function App() {
         : isAllowedNavigationUrl(ws.defaultUrl)
           ? ws.defaultUrl
           : settingsRef.current?.homeUrl ?? 'https://duckduckgo.com/';
-      void api.panels.mount({ id: account.id, url, zoom: account.zoom || 1 });
+      void api.panels.mount({
+        id: account.id,
+        url,
+        zoom: account.zoom || 1,
+        desktopMode: Boolean(account.desktopMode),
+      });
     }
     setMountedIds(new Set(mountedRef.current));
   }, [data?.activeWorkspaceId, data?.accounts, activeWorkspace, settings]);
@@ -558,6 +563,7 @@ export function App() {
         order: count + 1,
         open: true,
         zoom: values.zoom || 1,
+        desktopMode: false,
       };
       const next: WorkspaceData = {
         ...current,
@@ -1019,7 +1025,13 @@ export function App() {
           onReload={(id) => void api.panels.reload(id)}
           onHome={goHome}
           onOpenInWorkspace={() => undefined}
-          onToggleDesktopMode={(id, enabled) => void api.panels.setDesktopMode(id, enabled)}
+          onToggleDesktopMode={(id, enabled) => {
+            void api.panels.setDesktopMode(id, enabled);
+            updateData((d) => ({
+              ...d,
+              accounts: d.accounts.map((a) => (a.id === id ? { ...a, desktopMode: enabled } : a)),
+            }));
+          }}
           onMaximizeToggle={(id) => {
             focusAccount(id, true);
             updateData((d) => ({

@@ -7,6 +7,7 @@ Clean-room, MIT-licensed multi-session desktop browser with workspaces.
 - **Clean screen (Zen) mode reveal fixed:** the top bar and sidebar now stay visible while the pointer is over them, instead of flickering and closing as soon as the cursor leaves the edge hover strip. This also fixes reopening the sidebar over large browser panels.
 - Reveal strips are only active while the corresponding chrome is hidden; leaving the revealed top bar or sidebar collapses it cleanly.
 - Disabling Zen or auto-reveal now resets any active reveal state.
+- **Desktop mode saved per account:** the desktop resolution toggle on each panel now persists with the account, so reopened accounts and workspaces keep desktop mode without clicking it again.
 - Auto-update from 0.1.2+ continues to work; metadata (`latest.yml`, `latest-linux.yml`) is included below.
 
 ## Downloads

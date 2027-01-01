@@ -79,7 +79,7 @@ export class PanelManager {
     });
   }
 
-  private blankState(id: string, zoom: number): PanelState {
+  private blankState(id: string, zoom: number, desktopMode: boolean): PanelState {
     return {
       id,
       mounted: true,
@@ -94,7 +94,7 @@ export class PanelManager {
       crashed: false,
       errorCode: null,
       errorDescription: null,
-      desktopMode: false,
+      desktopMode,
       openedAt: Date.now(),
     };
   }
@@ -150,7 +150,7 @@ export class PanelManager {
     }
   }
 
-  mount(options: { id: string; url: string; zoom: number }): void {
+  mount(options: { id: string; url: string; zoom: number; desktopMode?: boolean }): void {
     const { id } = options;
     if (this.entries.has(id)) return;
     const settings = getSettings();
@@ -170,7 +170,7 @@ export class PanelManager {
     });
     view.setBackgroundColor('#0b1220');
 
-    const state = this.blankState(id, zoom);
+    const state = this.blankState(id, zoom, Boolean(options.desktopMode));
     const entry: Entry = {
       id,
       view,
@@ -201,6 +201,7 @@ export class PanelManager {
     }
 
     this.wire(entry);
+    this.applyViewport(id);
     this.logger.info('PANEL', `[account=${id}] mounted partition=${this.sessions.partitionOf(id)}`);
     if (options.url && isAllowedNavigationUrl(options.url)) {
       state.url = options.url;

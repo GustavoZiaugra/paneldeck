@@ -55,7 +55,7 @@ export interface PanelDeckApi {
     importData(): Promise<IpcResult & { data?: WorkspaceData }>;
   };
   panels: {
-    mount(options: { id: string; url: string; zoom: number }): Promise<void>;
+    mount(options: { id: string; url: string; zoom: number; desktopMode?: boolean }): Promise<void>;
     unmount(id: string): Promise<void>;
     unmountAll(): Promise<void>;
     navigate(id: string, url: string): Promise<void>;

@@ -31,6 +31,7 @@ export interface Account {
   order: number;
   open: boolean;
   zoom: number;
+  desktopMode: boolean;
 }
 
 export interface Bookmark {

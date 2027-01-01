@@ -35,6 +35,7 @@ function defaultAccount(index: number, workspaceId: string, url = ''): Account {
     order: index,
     open: true,
     zoom: 1,
+    desktopMode: false,
   };
 }
 
@@ -150,6 +151,7 @@ export function normalizeWorkspaceData(raw: unknown): WorkspaceData {
         order: typeof inputA.order === 'number' ? inputA.order : index + 1,
         open: Boolean(inputA.open),
         zoom: Math.min(2, Math.max(0.5, Number(inputA.zoom) || 1)),
+        desktopMode: Boolean(inputA.desktopMode),
       };
     });
 
